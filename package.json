@@ -65,5 +65,10 @@
   },
   "bugs": {
     "url": "https://github.com/warpdotdev/opencode-warp/issues"
+  },
+  "overrides": {
+    "tar": "^8.1.10",
+    "glob": "^15.0.8",
+    "minimatch": "^11.0.18"
   }
 }
