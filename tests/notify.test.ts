@@ -1,4 +1,4 @@
-import { describe, it, afterEach, mock, spyOn } from "bun:test"
+import { describe, it, beforeEach, afterEach, mock, spyOn } from "bun:test"
 import { expect } from "bun:test"
 import fs from "fs"
 import type {
@@ -46,6 +46,37 @@ describe("warpNotify", () => {
     expect(data).toContain('{"event":"stop"}')
     expect(data).toMatch(/^\x1b\]777;notify;/)
     expect(data).toMatch(/\x07$/)
+  })
+
+  describe("on Windows", () => {
+    const platform = Object.getOwnPropertyDescriptor(process, "platform")!
+
+    beforeEach(() => {
+      process.env.WARP_CLI_AGENT_PROTOCOL_VERSION = "1"
+      Object.defineProperty(process, "platform", { ...platform, value: "win32" })
+    })
+
+    afterEach(() => {
+      Object.defineProperty(process, "platform", platform)
+    })
+
+    it("writes to the console device and never to /dev/tty", () => {
+      warpNotify("title", "body")
+      expect(writeSpy.mock.calls.map((call) => (call as unknown[])[0])).toEqual([
+        "CONOUT$",
+      ])
+    })
+
+    it("falls back to CON when CONOUT$ is unavailable", () => {
+      writeSpy.mockImplementationOnce(() => {
+        throw new Error("unavailable")
+      })
+      warpNotify("title", "body")
+      expect(writeSpy.mock.calls.map((call) => (call as unknown[])[0])).toEqual([
+        "CONOUT$",
+        "CON",
+      ])
+    })
   })
 })
 
